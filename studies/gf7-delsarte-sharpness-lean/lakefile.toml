@@ -1,0 +1,11 @@
+name = "f0_gf7_delsarte_sharpness"
+defaultTargets = ["GF7DelsarteSharpness", "VerifyAxioms"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "GF7DelsarteSharpness"
+
+[[lean_lib]]
+name = "VerifyAxioms"
