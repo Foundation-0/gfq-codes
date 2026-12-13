@@ -1,0 +1,11 @@
+name = "f0_gf7_delsarte_wall_break"
+defaultTargets = ["GF7DelsarteWallBreak", "VerifyAxioms"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "GF7DelsarteWallBreak"
+
+[[lean_lib]]
+name = "VerifyAxioms"
