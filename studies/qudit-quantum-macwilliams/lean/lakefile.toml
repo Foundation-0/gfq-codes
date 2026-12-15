@@ -1,0 +1,5 @@
+name = "qudit_quantum_macwilliams"
+defaultTargets = ["QuditQuantumMacWilliams"]
+
+[[lean_lib]]
+name = "QuditQuantumMacWilliams"
