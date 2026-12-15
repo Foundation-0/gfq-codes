@@ -1,0 +1,5 @@
+name = "trifference_bsc_coding"
+defaultTargets = ["TrifferenceBscCoding"]
+
+[[lean_lib]]
+name = "TrifferenceBscCoding"
