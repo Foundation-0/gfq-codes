@@ -1,0 +1,6 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages": [],
+ "name": "qudit_quantum_macwilliams",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}
