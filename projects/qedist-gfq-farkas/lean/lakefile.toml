@@ -1,0 +1,6 @@
+name = "QEDistFarkasCertificates"
+version = "0.1.0"
+defaultTargets = ["QEDistFarkasCertificates"]
+
+[[lean_lib]]
+name = "QEDistFarkasCertificates"
