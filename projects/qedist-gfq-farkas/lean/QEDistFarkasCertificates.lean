@@ -11,7 +11,9 @@ toolchain, so residues are taken with the structural counter `rem q` (characteri
 * §3 Theorem A — a satisfied check `h · e ≡ 0` with `h_d ≢ 0` forbids `supp e ∩ N(h) = {d}`;
   hence `[e_d ≠ 0] ≤ Σ_{a ∈ N(h), a ≠ d} [e_a ≠ 0]`, for every modulus without zero divisors.
 * §4 a sound Farkas checker over `Nat` rows `N·x + b ≤ P·x + c` with scaled integer multipliers.
-* §5 branch-and-bound trees whose leaves are Farkas certificates; soundness gives
+* §4 also an algebraic leaf: `L_l ≡ Σ lam_r R_r` off the coordinates forced to vanish, sound
+  for every modulus.
+* §5 branch-and-bound trees whose leaves are Farkas or algebraic certificates; soundness gives
   `d ≤ wt e` for every `e` with `H e ≡ 0` and `L e ≢ 0`.
 * §6 Theorem C — the binary parity cut `x₁ + x₂ + x₃ ≤ 2` fails for `q = 3, 5, 7`.
 -/
@@ -368,6 +370,7 @@ inductive Spec where
 inductive Tree where
   | br (j : Nat) (t1 t0 : Tree)
   | leaf (D : Nat) (ys : List (Spec × Nat))
+  | alg (lam : List Nat)
   deriving Repr
 
 def comb (w : List Nat) : List (List Nat) → List Nat → List Nat
@@ -453,9 +456,49 @@ def Ctx.checkLeaf (C : Ctx) (F1 F0 : List Nat) (D : Nat) (ys : List (Spec × Nat
   C.allValid F1 F0 ys && dominated (C.aggP ys) (addv (repl D C.n) (C.aggN ys)) &&
     Nat.ble (aggC ys + D * C.d' + 1) (aggB ys)
 
+/-! ### Algebraic leaves
+
+At a node `(F1, F0)` an algebraic leaf supplies `lam` with `L_l ≡ Σ_r lam_r R_r` at every
+coordinate `j` where `e_j` is not already forced to vanish.  A coordinate is forced to vanish if
+`j ∈ F0`, or if `F1` is duplicate-free with `|F1| = d'` and `j ∉ F1` (then `wt e ≤ d'` leaves no
+room for another nonzero entry).  The leaf then gives `L_l · e ≡ Σ lam_r (R_r · e) ≡ 0`,
+contradicting `L_l · e ≢ 0`; no assumption on `q` is used. -/
+
+def len : List Nat → Nat
+  | [] => 0
+  | _ :: t => len t + 1
+
+def nodupb : List Nat → Bool
+  | [] => true
+  | k :: t => !(memb k t) && nodupb t
+
+/-- Sum of the entries of `x` at the positions listed in `F`. -/
+def sumAt (x : List Nat) : List Nat → Nat
+  | [] => 0
+  | k :: t => getE x k + sumAt x t
+
+/-- `P k = true` certifies that `e_k ≡ 0` on every branch reaching this leaf with `wt e ≤ d'`. -/
+def Ctx.forced (C : Ctx) (F1 F0 : List Nat) (k : Nat) : Bool :=
+  memb k F0 || (nodupb F1 && Nat.beq (len F1) C.d' && !(memb k F1))
+
+/-- `v ≡ 0` mod `q` except at positions with `P k = true`. -/
+def zeroB (q : Nat) (P : Nat → Bool) : Nat → List Nat → Bool
+  | _, [] => true
+  | k, b :: v => (Nat.beq (rem q b) 0 || P k) && zeroB q P (k + 1) v
+
+/-- Coordinatewise agreement of `u` and `v` mod `q`, except at positions with `P k = true`. -/
+def agreeB (q : Nat) (P : Nat → Bool) : Nat → List Nat → List Nat → Bool
+  | k, [], v => zeroB q P k v
+  | k, a :: u, [] => zeroB q P k (a :: u)
+  | k, a :: u, b :: v => (Nat.beq (rem q a) (rem q b) || P k) && agreeB q P (k + 1) u v
+
+def Ctx.checkAlg (C : Ctx) (F1 F0 lam : List Nat) : Bool :=
+  agreeB C.q (C.forced F1 F0) 0 C.Ll (comb [] C.R lam)
+
 def Ctx.checkTree (C : Ctx) (F1 F0 : List Nat) : Tree → Bool
   | .br j t1 t0 => C.checkTree (j :: F1) F0 t1 && C.checkTree F1 (j :: F0) t0
   | .leaf D ys => C.checkLeaf F1 F0 D ys
+  | .alg lam => C.checkAlg F1 F0 lam
 
 /-! ### Semantics -/
 
@@ -609,6 +652,163 @@ theorem checkLeaf_sound (C : Ctx) (e : List Nat) (F1 F0 : List Nat) (D : Nat)
   exact Nat.le_trans (Nat.succ_le_of_lt (lt_of_mul_succ_le (le_of_add_le_add_left' h4)))
     (dot_repl_one_le C.n (mask C.q e))
 
+/-! ### Algebraic-leaf soundness -/
+
+theorem or_cases {a b : Bool} (h : (a || b) = true) : a = true ∨ b = true := by
+  cases a
+  · exact Or.inr h
+  · exact Or.inl rfl
+
+theorem getE_zeroAt_ne (x : List Nat) (k0 k : Nat) (h : Nat.beq k0 k = false) :
+    getE (zeroAt x k0) k = getE x k := by
+  induction x generalizing k0 k with
+  | nil => rfl
+  | cons a x ih =>
+    cases k0 with
+    | zero =>
+      cases k with
+      | zero => exact Bool.noConfusion h
+      | succ k => rfl
+    | succ k0 =>
+      cases k with
+      | zero => rfl
+      | succ k => exact ih k0 k h
+
+theorem lsum_zeroAt (x : List Nat) (k : Nat) : getE x k + lsum (zeroAt x k) = lsum x := by
+  induction x generalizing k with
+  | nil => rfl
+  | cons a x ih =>
+    cases k with
+    | zero => show a + (0 + lsum x) = a + lsum x; rw [Nat.zero_add]
+    | succ k =>
+      show getE x k + (a + lsum (zeroAt x k)) = a + lsum x
+      rw [Nat.add_left_comm, ih]
+
+theorem sumAt_zeroAt (x : List Nat) (k0 : Nat) (F : List Nat) (h : memb k0 F = false) :
+    sumAt (zeroAt x k0) F = sumAt x F := by
+  induction F with
+  | nil => rfl
+  | cons k F ih =>
+    have h' : (Nat.beq k0 k || memb k0 F) = false := h
+    cases hb : Nat.beq k0 k with
+    | true => rw [hb] at h'; exact Bool.noConfusion h'
+    | false =>
+      rw [hb] at h'
+      show getE (zeroAt x k0) k + sumAt (zeroAt x k0) F = getE x k + sumAt x F
+      rw [getE_zeroAt_ne x k0 k hb, ih h']
+
+/-- Over distinct positions, a partial sum is bounded by the full sum. -/
+theorem sumAt_le (x F : List Nat) (h : nodupb F = true) : sumAt x F ≤ lsum x := by
+  induction F generalizing x with
+  | nil => exact Nat.zero_le _
+  | cons k F ih =>
+    have hm : (!(memb k F)) = true := and_left h
+    have hk : memb k F = false := by
+      cases hb : memb k F with
+      | false => rfl
+      | true => rw [hb] at hm; exact Bool.noConfusion hm
+    show getE x k + sumAt x F ≤ lsum x
+    rw [← sumAt_zeroAt x k F hk, ← lsum_zeroAt x k]
+    exact Nat.add_le_add_left (ih (zeroAt x k) (and_right h)) _
+
+/-- `Nat.beq_refl` from core uses `propext`; this structural proof does not. -/
+theorem beq_refl' (k : Nat) : Nat.beq k k = true := by
+  induction k with
+  | zero => rfl
+  | succ k ih => exact ih
+
+theorem sumAt_allOne (q : Nat) (e F : List Nat) (h : AllOne q e F) : sumAt (mask q e) F = len F := by
+  induction F with
+  | nil => rfl
+  | cons k F ih =>
+    show getE (mask q e) k + sumAt (mask q e) F = len F + 1
+    rw [getE_mask, h k (by show (Nat.beq k k || memb k F) = true; rw [beq_refl' k]; rfl),
+        ih (fun j hj => h j (by show (Nat.beq j k || memb j F) = true; rw [hj, Bool.or_true])),
+        Nat.add_comm]
+
+/-- Every forced coordinate vanishes mod `q` when `wt e ≤ d'`. -/
+theorem forced_zero (C : Ctx) (e F1 F0 : List Nat) (h1 : AllOne C.q e F1) (h0 : AllZero C.q e F0)
+    (hw : wt C.q e ≤ C.d') (k : Nat) (hk : C.forced F1 F0 k = true) : rem C.q (getE e k) = 0 := by
+  cases or_cases hk with
+  | inl hF0 => exact rem_zero_of_ind _ _ (h0 k hF0)
+  | inr hB =>
+    have hnd := and_left (and_left hB)
+    have hlen := Nat.eq_of_beq_eq_true (and_right (and_left hB))
+    have hnk := and_right hB
+    have hnd' : nodupb (k :: F1) = true := by
+      show (!(memb k F1) && nodupb F1) = true
+      rw [hnk, hnd]; rfl
+    have hs := sumAt_le (mask C.q e) (k :: F1) hnd'
+    have hs' : ind C.q (getE e k) + C.d' ≤ C.d' + 0 := by
+      have : getE (mask C.q e) k + sumAt (mask C.q e) F1 ≤ wt C.q e := hs
+      rw [getE_mask, sumAt_allOne C.q e F1 h1, hlen] at this
+      rw [Nat.add_zero]; exact Nat.le_trans this hw
+    rw [Nat.add_comm] at hs'
+    have hi : ind C.q (getE e k) = 0 := Nat.eq_zero_of_le_zero (le_of_add_le_add_left' hs')
+    exact rem_zero_of_ind _ _ hi
+
+theorem rem_add_congr2 (q a b c d : Nat) (h1 : rem q a = rem q b) (h2 : rem q c = rem q d) :
+    rem q (a + c) = rem q (b + d) := by
+  rw [rem_congr_add q a b c h1, Nat.add_comm b c, Nat.add_comm b d, rem_congr_add q c d b h2]
+
+theorem zeroB_dot (q : Nat) (P : Nat → Bool) (v : List Nat) :
+    ∀ (k : Nat) (e : List Nat), zeroB q P k v = true →
+      (∀ j, P (k + j) = true → rem q (getE e j) = 0) → rem q (dot v e) = 0 := by
+  induction v with
+  | nil => intro _ _ _ _; rfl
+  | cons b v ih =>
+    intro k e h hz
+    cases e with
+    | nil => rfl
+    | cons c e =>
+      have h : ((Nat.beq (rem q b) 0 || P k) && zeroB q P (k + 1) v) = true := h
+      show rem q (b * c + dot v e) = 0
+      apply rem_add_zero
+      · cases or_cases (and_left h) with
+        | inl hb => exact rem_mul_zero_left q b c (Nat.eq_of_beq_eq_true hb)
+        | inr hp => exact rem_mul_zero_right q b c (hz 0 hp)
+      · exact ih (k + 1) e (and_right h)
+          (fun j hj => hz (j + 1) (by rw [← Nat.add_assoc, Nat.add_right_comm]; exact hj))
+
+/-- Agreement off the forced coordinates gives `u · e ≡ v · e`. -/
+theorem agreeB_dot (q : Nat) (P : Nat → Bool) (u : List Nat) :
+    ∀ (k : Nat) (v e : List Nat), agreeB q P k u v = true →
+      (∀ j, P (k + j) = true → rem q (getE e j) = 0) → rem q (dot u e) = rem q (dot v e) := by
+  induction u with
+  | nil => intro k v e h hz; exact (zeroB_dot q P v k e h hz).symm
+  | cons a u ih =>
+    intro k v e h hz
+    cases v with
+    | nil => rw [zeroB_dot q P (a :: u) k e h hz]; rfl
+    | cons b v =>
+      have h : ((Nat.beq (rem q a) (rem q b) || P k) && agreeB q P (k + 1) u v) = true := h
+      cases e with
+      | nil => rfl
+      | cons c e =>
+        have hhead : rem q (a * c) = rem q (b * c) := by
+          cases or_cases (and_left h) with
+          | inl he => exact rem_congr_mul q a b c (Nat.eq_of_beq_eq_true he)
+          | inr hp => rw [rem_mul_zero_right q a c (hz 0 hp), rem_mul_zero_right q b c (hz 0 hp)]
+        show rem q (a * c + dot u e) = rem q (b * c + dot v e)
+        exact rem_add_congr2 q _ _ _ _ hhead (ih (k + 1) v e (and_right h)
+          (fun j hj => hz (j + 1) (by rw [← Nat.add_assoc, Nat.add_right_comm]; exact hj)))
+
+/-- **Algebraic-leaf soundness.** If `L_l` agrees mod `q` with `Σ lam_r R_r` off the forced
+coordinates, the branch `(F1, F0)` contains no `e` with `wt e ≤ d'`.  Valid for every `q`. -/
+theorem checkAlg_sound (C : Ctx) (e : List Nat) (F1 F0 lam : List Nat)
+    (hc : C.checkAlg F1 F0 lam = true) (hsat : AllZ C.q e C.R) (hunsat : ¬ rem C.q (dot C.Ll e) = 0)
+    (h1 : AllOne C.q e F1) (h0 : AllZero C.q e F0) : C.d' + 1 ≤ wt C.q e := by
+  cases Nat.lt_or_ge C.d' (wt C.q e) with
+  | inl h => exact h
+  | inr hw =>
+    have hz : ∀ j, C.forced F1 F0 (0 + j) = true → rem C.q (getE e j) = 0 := by
+      intro j hj
+      rw [Nat.zero_add] at hj
+      exact forced_zero C e F1 F0 h1 h0 hw j hj
+    have heq := agreeB_dot C.q (C.forced F1 F0) C.Ll 0 (comb [] C.R lam) e hc hz
+    rw [rem_comb C.q e C.R [] lam hsat] at heq
+    exact absurd heq hunsat
+
 /-! ## 5. Branch-and-bound soundness and code distances -/
 
 theorem checkTree_sound (C : Ctx) (e : List Nat) (hG : C.Good e) (t : Tree) :
@@ -616,6 +816,7 @@ theorem checkTree_sound (C : Ctx) (e : List Nat) (hG : C.Good e) (t : Tree) :
       C.d' + 1 ≤ wt C.q e := by
   induction t with
   | leaf D ys => intro F1 F0 hc h1 h0; exact checkLeaf_sound C e F1 F0 D ys hc hG h1 h0
+  | alg lam => intro F1 F0 hc h1 h0; exact checkAlg_sound C e F1 F0 lam hc hG.sat hG.unsat h1 h0
   | br j t1 t0 ih1 ih0 =>
     intro F1 F0 hc h1 h0
     cases ind_cases C.q (getE e j) with
@@ -812,6 +1013,20 @@ theorem steane_q2_dX_distance :
     steane_q2_dX.q = 2 ∧ steane_q2_dX.n = 7 ∧ steane_q2_dX.d = 3 ∧ steane_q2_dX.Exact :=
   ⟨rfl, rfl, rfl, DistCert.sound steane_q2_dX (by decide) noZeroDiv_2⟩
 
+/-- `shor9_q2`: `[[9,1,3]]` over `F_2`, Z distance `3`. -/
+def shor9_q2_dZ : DistCert where
+  q := 2
+  n := 9
+  d := 3
+  H := [[1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1]]
+  L := [[1, 1, 1, 0, 0, 0, 0, 0, 0]]
+  trees := [(Tree.br 0 (Tree.br 1 (Tree.alg [1, 0]) (Tree.br 2 (Tree.alg [1, 0]) (Tree.br 3 (Tree.leaf 1 [(Spec.f1 0, 1), (Spec.f1 3, 2), (Spec.s 1 3, 1)]) (Tree.br 4 (Tree.leaf 1 [(Spec.f1 0, 1), (Spec.f1 4, 2), (Spec.s 1 4, 1)]) (Tree.leaf 1 [(Spec.f0 1, 1), (Spec.f0 2, 1), (Spec.f0 3, 2), (Spec.f0 4, 2), (Spec.f1 0, 3), (Spec.s 0 0, 2), (Spec.s 1 5, 1)]))))) (Tree.br 1 (Tree.br 2 (Tree.alg [1, 0]) (Tree.br 3 (Tree.leaf 1 [(Spec.f1 1, 1), (Spec.f1 3, 2), (Spec.s 1 3, 1)]) (Tree.br 4 (Tree.leaf 1 [(Spec.f1 1, 1), (Spec.f1 4, 2), (Spec.s 1 4, 1)]) (Tree.leaf 1 [(Spec.f0 0, 1), (Spec.f0 2, 1), (Spec.f0 3, 2), (Spec.f0 4, 2), (Spec.f1 1, 3), (Spec.s 0 1, 2), (Spec.s 1 5, 1)])))) (Tree.br 2 (Tree.br 3 (Tree.leaf 1 [(Spec.f1 2, 1), (Spec.f1 3, 2), (Spec.s 1 3, 1)]) (Tree.br 4 (Tree.leaf 1 [(Spec.f1 2, 1), (Spec.f1 4, 2), (Spec.s 1 4, 1)]) (Tree.leaf 1 [(Spec.f0 0, 1), (Spec.f0 1, 1), (Spec.f0 3, 2), (Spec.f0 4, 2), (Spec.f1 2, 3), (Spec.s 0 2, 2), (Spec.s 1 5, 1)]))) (Tree.leaf 1 [(Spec.c [], 4), (Spec.f0 0, 3), (Spec.f0 1, 3), (Spec.f0 2, 3)]))))]
+  witness := [1, 0, 0, 1, 0, 0, 1, 0, 0]
+
+theorem shor9_q2_dZ_distance :
+    shor9_q2_dZ.q = 2 ∧ shor9_q2_dZ.n = 9 ∧ shor9_q2_dZ.d = 3 ∧ shor9_q2_dZ.Exact :=
+  ⟨rfl, rfl, rfl, DistCert.sound shor9_q2_dZ (by decide) noZeroDiv_2⟩
+
 /-- `shor9_q2`: `[[9,1,3]]` over `F_2`, X distance `3`. -/
 def shor9_q2_dX : DistCert where
   q := 2
@@ -826,6 +1041,20 @@ theorem shor9_q2_dX_distance :
     shor9_q2_dX.q = 2 ∧ shor9_q2_dX.n = 9 ∧ shor9_q2_dX.d = 3 ∧ shor9_q2_dX.Exact :=
   ⟨rfl, rfl, rfl, DistCert.sound shor9_q2_dX (by decide) noZeroDiv_2⟩
 
+/-- `shor9_q3`: `[[9,1,3]]` over `F_3`, Z distance `3`. -/
+def shor9_q3_dZ : DistCert where
+  q := 3
+  n := 9
+  d := 3
+  H := [[1, 1, 1, 2, 2, 2, 0, 0, 0], [0, 0, 0, 1, 1, 1, 2, 2, 2]]
+  L := [[1, 1, 1, 0, 0, 0, 0, 0, 0]]
+  trees := [(Tree.br 0 (Tree.br 1 (Tree.alg [1, 0]) (Tree.br 2 (Tree.alg [1, 0]) (Tree.br 3 (Tree.leaf 1 [(Spec.f1 0, 1), (Spec.f1 3, 2), (Spec.s 1 3, 1)]) (Tree.br 4 (Tree.leaf 1 [(Spec.f1 0, 1), (Spec.f1 4, 2), (Spec.s 1 4, 1)]) (Tree.leaf 1 [(Spec.f0 1, 1), (Spec.f0 2, 1), (Spec.f0 3, 2), (Spec.f0 4, 2), (Spec.f1 0, 3), (Spec.s 0 0, 2), (Spec.s 1 5, 1)]))))) (Tree.br 1 (Tree.br 2 (Tree.alg [1, 0]) (Tree.br 3 (Tree.leaf 1 [(Spec.f1 1, 1), (Spec.f1 3, 2), (Spec.s 1 3, 1)]) (Tree.br 4 (Tree.leaf 1 [(Spec.f1 1, 1), (Spec.f1 4, 2), (Spec.s 1 4, 1)]) (Tree.leaf 1 [(Spec.f0 0, 1), (Spec.f0 2, 1), (Spec.f0 3, 2), (Spec.f0 4, 2), (Spec.f1 1, 3), (Spec.s 0 1, 2), (Spec.s 1 5, 1)])))) (Tree.br 2 (Tree.br 3 (Tree.leaf 1 [(Spec.f1 2, 1), (Spec.f1 3, 2), (Spec.s 1 3, 1)]) (Tree.br 4 (Tree.leaf 1 [(Spec.f1 2, 1), (Spec.f1 4, 2), (Spec.s 1 4, 1)]) (Tree.leaf 1 [(Spec.f0 0, 1), (Spec.f0 1, 1), (Spec.f0 3, 2), (Spec.f0 4, 2), (Spec.f1 2, 3), (Spec.s 0 2, 2), (Spec.s 1 5, 1)]))) (Tree.leaf 1 [(Spec.c [], 4), (Spec.f0 0, 3), (Spec.f0 1, 3), (Spec.f0 2, 3)]))))]
+  witness := [1, 0, 0, 1, 0, 0, 1, 0, 0]
+
+theorem shor9_q3_dZ_distance :
+    shor9_q3_dZ.q = 3 ∧ shor9_q3_dZ.n = 9 ∧ shor9_q3_dZ.d = 3 ∧ shor9_q3_dZ.Exact :=
+  ⟨rfl, rfl, rfl, DistCert.sound shor9_q3_dZ (by decide) noZeroDiv_3⟩
+
 /-- `shor9_q3`: `[[9,1,3]]` over `F_3`, X distance `3`. -/
 def shor9_q3_dX : DistCert where
   q := 3
@@ -839,6 +1068,20 @@ def shor9_q3_dX : DistCert where
 theorem shor9_q3_dX_distance :
     shor9_q3_dX.q = 3 ∧ shor9_q3_dX.n = 9 ∧ shor9_q3_dX.d = 3 ∧ shor9_q3_dX.Exact :=
   ⟨rfl, rfl, rfl, DistCert.sound shor9_q3_dX (by decide) noZeroDiv_3⟩
+
+/-- `shor9_q5`: `[[9,1,3]]` over `F_5`, Z distance `3`. -/
+def shor9_q5_dZ : DistCert where
+  q := 5
+  n := 9
+  d := 3
+  H := [[1, 1, 1, 4, 4, 4, 0, 0, 0], [0, 0, 0, 1, 1, 1, 4, 4, 4]]
+  L := [[1, 1, 1, 0, 0, 0, 0, 0, 0]]
+  trees := [(Tree.br 0 (Tree.br 1 (Tree.alg [1, 0]) (Tree.br 2 (Tree.alg [1, 0]) (Tree.br 3 (Tree.leaf 1 [(Spec.f1 0, 1), (Spec.f1 3, 2), (Spec.s 1 3, 1)]) (Tree.br 4 (Tree.leaf 1 [(Spec.f1 0, 1), (Spec.f1 4, 2), (Spec.s 1 4, 1)]) (Tree.leaf 1 [(Spec.f0 1, 1), (Spec.f0 2, 1), (Spec.f0 3, 2), (Spec.f0 4, 2), (Spec.f1 0, 3), (Spec.s 0 0, 2), (Spec.s 1 5, 1)]))))) (Tree.br 1 (Tree.br 2 (Tree.alg [1, 0]) (Tree.br 3 (Tree.leaf 1 [(Spec.f1 1, 1), (Spec.f1 3, 2), (Spec.s 1 3, 1)]) (Tree.br 4 (Tree.leaf 1 [(Spec.f1 1, 1), (Spec.f1 4, 2), (Spec.s 1 4, 1)]) (Tree.leaf 1 [(Spec.f0 0, 1), (Spec.f0 2, 1), (Spec.f0 3, 2), (Spec.f0 4, 2), (Spec.f1 1, 3), (Spec.s 0 1, 2), (Spec.s 1 5, 1)])))) (Tree.br 2 (Tree.br 3 (Tree.leaf 1 [(Spec.f1 2, 1), (Spec.f1 3, 2), (Spec.s 1 3, 1)]) (Tree.br 4 (Tree.leaf 1 [(Spec.f1 2, 1), (Spec.f1 4, 2), (Spec.s 1 4, 1)]) (Tree.leaf 1 [(Spec.f0 0, 1), (Spec.f0 1, 1), (Spec.f0 3, 2), (Spec.f0 4, 2), (Spec.f1 2, 3), (Spec.s 0 2, 2), (Spec.s 1 5, 1)]))) (Tree.leaf 1 [(Spec.c [], 4), (Spec.f0 0, 3), (Spec.f0 1, 3), (Spec.f0 2, 3)]))))]
+  witness := [1, 0, 0, 1, 0, 0, 1, 0, 0]
+
+theorem shor9_q5_dZ_distance :
+    shor9_q5_dZ.q = 5 ∧ shor9_q5_dZ.n = 9 ∧ shor9_q5_dZ.d = 3 ∧ shor9_q5_dZ.Exact :=
+  ⟨rfl, rfl, rfl, DistCert.sound shor9_q5_dZ (by decide) noZeroDiv_5⟩
 
 /-- `shor9_q5`: `[[9,1,3]]` over `F_5`, X distance `3`. -/
 def shor9_q5_dX : DistCert where

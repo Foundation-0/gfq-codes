@@ -4,6 +4,10 @@ import QEDistFarkasCertificates
 #print axioms QEDistFarkasCertificates.row_holds
 #print axioms QEDistFarkasCertificates.agg_holds
 #print axioms QEDistFarkasCertificates.checkLeaf_sound
+#print axioms QEDistFarkasCertificates.sumAt_le
+#print axioms QEDistFarkasCertificates.forced_zero
+#print axioms QEDistFarkasCertificates.agreeB_dot
+#print axioms QEDistFarkasCertificates.checkAlg_sound
 #print axioms QEDistFarkasCertificates.checkTree_sound
 #print axioms QEDistFarkasCertificates.checkAll_sound
 #print axioms QEDistFarkasCertificates.DistCert.sound
@@ -18,8 +22,11 @@ import QEDistFarkasCertificates
 #print axioms QEDistFarkasCertificates.binary_parity_cut_fails_q7
 #print axioms QEDistFarkasCertificates.steane_q2_dZ_distance
 #print axioms QEDistFarkasCertificates.steane_q2_dX_distance
+#print axioms QEDistFarkasCertificates.shor9_q2_dZ_distance
 #print axioms QEDistFarkasCertificates.shor9_q2_dX_distance
+#print axioms QEDistFarkasCertificates.shor9_q3_dZ_distance
 #print axioms QEDistFarkasCertificates.shor9_q3_dX_distance
+#print axioms QEDistFarkasCertificates.shor9_q5_dZ_distance
 #print axioms QEDistFarkasCertificates.shor9_q5_dX_distance
 #print axioms QEDistFarkasCertificates.toric2_q2_dZ_distance
 #print axioms QEDistFarkasCertificates.toric2_q2_dX_distance
