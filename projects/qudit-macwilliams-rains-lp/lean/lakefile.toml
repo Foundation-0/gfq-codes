@@ -1,0 +1,6 @@
+name = "QuditMacWilliamsLP"
+version = "0.1.0"
+defaultTargets = ["QuditMacWilliamsLP"]
+
+[[lean_lib]]
+name = "QuditMacWilliamsLP"
