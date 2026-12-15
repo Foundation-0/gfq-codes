@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Zero-Shared-Code Independent Verifier for `studies/gf7-delsarte-sharpness-lean`.
+Zero-Shared-Code Independent Verifier for `packages/gf7-delsarte-sharpness-lean`.
 
 Imports NOTHING from `verify_gf7_delsarte_sharpness.py`. Independently computes Krawtchouk
 polynomials via the generating product `(1 - T)^x * (1 + (q - 1)*T)^(n - x)` (distinct from
@@ -146,12 +146,35 @@ def verify_hygiene(study_dir: Path) -> dict:
             if isinstance(node, ast.Constant) and isinstance(node.value, float):
                 raise VerificationError(f"Float literal forbidden in {pf.name}:{node.lineno}")
 
-    lean_src = (study_dir / "GF7DelsarteSharpness.lean").read_text(encoding="utf-8")
-    code_no_block = re.sub(r"/-.*?-/", "", lean_src, flags=re.S)
-    code_only = re.sub(r"--[^\n]*", "", code_no_block)
-    for tok in (r"\bsorry\b", r"\badmit\b", r"\baxiom\b", r"\bnative_decide\b", r"\bClassical\b"):
-        require(re.search(tok, code_only) is None, f"Forbidden token {tok} in GF7DelsarteSharpness.lean")
-    return {"python_files_audited": len(py_files), "float_literals": 0, "bare_asserts": 0}
+    pkg_dir = study_dir.parent
+    proof_files = sorted(
+        [pkg_dir / "Solution.lean", pkg_dir / "GF7Delsarte.lean", *(pkg_dir / "GF7Delsarte").glob("*.lean")]
+    )
+    require(len(proof_files) == 8, f"Expected 8 proof Lean files, got {len(proof_files)}")
+    for lf in proof_files:
+        lean_src = lf.read_text(encoding="utf-8")
+        require(re.search(r"/home/[A-Za-z0-9_.-]+", lean_src) is None, f"Host path leak in {lf.name}")
+        code_no_block = re.sub(r"/-.*?-/", "", lean_src, flags=re.S)
+        code_only = re.sub(r"--[^\n]*", "", code_no_block)
+        for tok in (
+            r"\bsorry\b",
+            r"\badmit\b",
+            r"\baxiom\b",
+            r"\bnative_decide\b",
+            r"\bClassical\b",
+            r"\bset_option\b",
+            r"\bunsafe\b",
+            r"\bopaque\b",
+        ):
+            require(re.search(tok, code_only) is None, f"Forbidden token {tok} in {lf.name}")
+    challenge_path = pkg_dir / "Challenge.lean"
+    require(challenge_path.is_file(), "Missing Challenge.lean")
+    return {
+        "python_files_audited": len(py_files),
+        "lean_proof_files_audited": len(proof_files),
+        "float_literals": 0,
+        "bare_asserts": 0,
+    }
 
 
 def main() -> int:

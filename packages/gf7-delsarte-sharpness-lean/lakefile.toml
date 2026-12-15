@@ -1,0 +1,15 @@
+name = "gf7_delsarte_sharpness"
+version = "0.1.0"
+defaultTargets = ["Challenge", "Solution", "GF7Delsarte"]
+
+[leanOptions]
+autoImplicit = false
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
+
+[[lean_lib]]
+name = "GF7Delsarte"

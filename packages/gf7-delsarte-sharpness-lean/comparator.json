@@ -1,0 +1,23 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "GF7Delsarte.krawtchouk_zero_and_boundary",
+    "GF7Delsarte.krawtchouk_shortening_identity",
+    "GF7Delsarte.delsarte_bilinear_fubini",
+    "GF7Delsarte.delsarte_weak_duality",
+    "GF7Delsarte.delsarte_lp_impossibility_wall",
+    "GF7Delsarte.delsarte_dual_shortening",
+    "GF7Delsarte.code_krawtchouk_moment_nonneg",
+    "GF7Delsarte.code_is_primal_feasible",
+    "GF7Delsarte.code_delsarte_bound",
+    "GF7Delsarte.code_shortening_bound",
+    "GF7Delsarte.gf7_55_40_exact_lp_optimum_and_exclusion",
+    "GF7Delsarte.gf7_55_39_exact_lp_optimum_and_sharpness_wall",
+    "GF7Delsarte.gf7_53_39_exact_optimum_shortening_and_49x_scaling",
+    "GF7Delsarte.gf7_companion_exclusions_and_nonvacuity"
+  ],
+  "permitted_axioms": [
+    "propext"
+  ]
+}

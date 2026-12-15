@@ -1,0 +1,304 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/99c678e569c7c4c0772db297c5ddd5e4c9b6322e/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "GF(7) [55, 10] Delsarte Linear Programming Sharpness Wall and Exact Primal-Dual Optima"
+  description: >-
+    A pure-Init Lean 4.36.0 formalisation (zero external dependencies, zero Mathlib, literal
+    zero axioms across all 14 exported theorems and every local declaration) of Delsarte's
+    linear programming bound for q-ary Hamming schemes together with exact cleared-integer
+    primal-dual LP optima and nonexistence certificates around the open GF(7) [55, 10] coding
+    frontier. (1) Universal Krawtchouk and Delsarte LP theory over core Lean Int and Nat: exact
+    Krawtchouk boundary values, Pascal recurrences, the shortening identity
+    (j + 1) K_{j+1}^{(n+1,q)}(x) + (n + 1 - j) K_j^{(n+1,q)}(x) = q (n + 1 - x) K_j^{(n,q)}(x),
+    discrete Fubini bilinearity, weak duality, an abstract LP impossibility wall, and a
+    one-step dual shortening lift multiplying the LP upper bound by q. (2) Unconditional
+    code-to-LP bridge: for every finite word list C over {0, ..., q - 1}^n (q >= 1, linear or
+    nonlinear), every Krawtchouk moment of its exact Hamming distance distribution is proved
+    non-negative via an integer sum-of-squares factorisation avoiding complex characters and
+    roots of unity; hence every nonempty (n, M, d)_q code yields a primal-feasible distribution
+    and satisfies a_0 * |C| <= f(0) for every dual-feasible polynomial a, together with
+    one-coordinate shortening D * |C| <= q * N. (3) Exact GF(7) primal-dual optima and
+    sharpness wall via a verified Nat x Nat generating-product evaluator:
+    M_LP(55, 7, 40) = 317755831120 / 1357 < 7^10 (ruling out every 7-ary code of length 55,
+    distance >= 40, and size >= 7^10); M_LP(55, 7, 39) = 889630678664 / 277 > 7^11 > 7^10
+    (establishing an unbreakable degree <= 55 LP wall ruling out any dual polynomial proof of
+    |C| <= 7^11 or 7^10 at (55, 7, 39)); M_LP(53, 7, 39) = 18155728136 / 277 < 7^10 together
+    with unconditional exclusions at (53, 7, 39) (< 7^10) and (54, 7, 39) (< 7^11) and the
+    exact 7x / 49x shortening identities; and three companion exclusions at (56, 7, 41)
+    (< 7^10), (56, 7, 40) (< 7^11), and (57, 7, 41) (< 7^11) paired with a concrete 7-word
+    repetition code witnessing non-vacuity.
+  authors:
+    - "Ahraz Arifuddin"
+  responsible_maintainers:
+    - "Ahraz Arifuddin"
+  license: "Apache-2.0"
+
+classification:
+  arxiv:
+    - "math.CO"
+    - "math.IT"
+    - "math.OC"
+  msc2020:
+    - "94B65"
+    - "94B05"
+    - "05E30"
+    - "90C05"
+    - "68V20"
+
+sources:
+  - title: "An Algebraic Approach to the Association Schemes of Coding Theory"
+    authors:
+      - "Philippe Delsarte"
+    id: "https://pure.tue.nl/ws/portalfiles/portal/1800765/7402382.pdf"
+    type: "book"
+    location: "Philips Research Reports Supplements, No. 10 (1973), Chapters 3 and 4"
+    relationship: "independently-proves"
+    author_endorsement: "not-contacted"
+    note: >-
+      Classical source for the Hamming-scheme Krawtchouk polynomials, the linear programming
+      bound on q-ary codes, and primal-dual association-scheme inequalities. Here Krawtchouk
+      moment non-negativity for arbitrary finite q-ary codes is proved directly via an integer
+      sum-of-squares factorisation over Int without complex group characters.
+  - title: "A Theorem on the Distribution of Weights in a Systematic Code"
+    authors:
+      - "F. Jessie MacWilliams"
+    id: "https://doi.org/10.1002/j.1538-7305.1963.tb04003.x"
+    type: "paper"
+    location: "Bell System Technical Journal 42 (1963), 79-94"
+    relationship: "background"
+    author_endorsement: "n/a"
+    note: >-
+      Classical MacWilliams identities relating weight enumerators and Krawtchouk transforms
+      in the Hamming association scheme.
+  - title: "Bounds on the minimum distance of linear codes and quantum codes"
+    authors:
+      - "Markus Grassl"
+    id: "http://www.codetables.de/"
+    type: "other"
+    location: "codetables.de, GF(7) linear code table at n in {53..57}, k in {10, 11}"
+    relationship: "background"
+    author_endorsement: "not-contacted"
+    note: >-
+      Reference table documenting the classical linear-code bounds over GF(7) around length 55
+      and dimension 10 (d_max in [37, 39] for [55, 10]_7) and companion parameters.
+
+related_formalizations:
+  - id: "https://github.com/Foundation-0/gfq-codes/commit/be5f94cb67f4701e77db2a40aa72b8d2225d90df"
+    relationship: "builds-on"
+    note: >-
+      Direct ancestor commit on Foundation-0/gfq-codes containing the original single-file
+      Lean 4 proof and exact rational Python certifier. This branch preserves the full git
+      commit history while migrating to Lean 4.36.0 module files, replacing the custom integer
+      wrapper in Challenge.lean with core Lean Int/Nat, adding the unconditional integer
+      sum-of-squares code-to-LP bridge and shortening theorems, and eliminating all set_option
+      directives and residual axioms.
+
+status:
+  scope: >-
+    comparator.json audits all 14 exported declarations in Challenge.lean against Solution.lean
+    (pure Lean 4.36.0 Init, zero external dependencies, zero sorry in Solution and all internal
+    modules, zero native_decide, zero set_option). Every exported theorem and every local
+    declaration across all local modules in GF7Delsarte/ and Solution depends on literally zero
+    axioms ([]), verified strictly by scripts/check.sh via both `#print axioms` and a memoised
+    kernel-environment traversal. comparator.json lists permitted_axioms: ["propext"] solely to
+    work around an upstream nanoda_bin primitive-export issue in PalomarSubmission@e54accd4
+    (where unconditionally exporting Lean primitive bitwise targets pulls in propext even when
+    submitted theorems use none). The underlying Delsarte LP theory is classical; the specific
+    contribution here is the self-contained, axiom-free Lean certification of the exact
+    cleared-integer primal-dual optima and degree-55 sharpness wall for GF(7) around [55, 10],
+    together with the integer sum-of-squares code-to-LP bridge. What is NOT formalised in Lean:
+    the rational Bland simplex solver used to discover the rational certificates (kept as an
+    independent exact-Q Python tool under verification/); linear-code subspace restrictions
+    beyond arbitrary finite q-ary codes (so all exclusions hold for nonlinear codes as well,
+    while linear-specific strengthenings such as Griesmer or residual-code arguments are not
+    formalised here); and IEEE-754 floating-point rounding behaviour (analysed in exact
+    53-bit rational arithmetic in verification/verify_gf7_delsarte_sharpness.py).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+  main_results:
+    - declaration: "GF7Delsarte.krawtchouk_zero_and_boundary"
+      file: "GF7Delsarte/Krawtchouk.lean"
+      sorry_count: 0
+      axioms: []
+      comparator_config: "comparator.json"
+    - declaration: "GF7Delsarte.krawtchouk_shortening_identity"
+      file: "GF7Delsarte/Krawtchouk.lean"
+      sorry_count: 0
+      axioms: []
+      comparator_config: "comparator.json"
+    - declaration: "GF7Delsarte.delsarte_bilinear_fubini"
+      file: "GF7Delsarte/Delsarte.lean"
+      sorry_count: 0
+      axioms: []
+      comparator_config: "comparator.json"
+    - declaration: "GF7Delsarte.delsarte_weak_duality"
+      file: "GF7Delsarte/Delsarte.lean"
+      sorry_count: 0
+      axioms: []
+      comparator_config: "comparator.json"
+    - declaration: "GF7Delsarte.delsarte_lp_impossibility_wall"
+      file: "GF7Delsarte/Delsarte.lean"
+      sorry_count: 0
+      axioms: []
+      comparator_config: "comparator.json"
+    - declaration: "GF7Delsarte.delsarte_dual_shortening"
+      file: "GF7Delsarte/Delsarte.lean"
+      sorry_count: 0
+      axioms: []
+      comparator_config: "comparator.json"
+    - declaration: "GF7Delsarte.code_krawtchouk_moment_nonneg"
+      file: "GF7Delsarte/CodeBridge.lean"
+      sorry_count: 0
+      axioms: []
+      comparator_config: "comparator.json"
+    - declaration: "GF7Delsarte.code_is_primal_feasible"
+      file: "GF7Delsarte/CodeBridge.lean"
+      sorry_count: 0
+      axioms: []
+      comparator_config: "comparator.json"
+    - declaration: "GF7Delsarte.code_delsarte_bound"
+      file: "GF7Delsarte/CodeBridge.lean"
+      sorry_count: 0
+      axioms: []
+      comparator_config: "comparator.json"
+    - declaration: "GF7Delsarte.code_shortening_bound"
+      file: "GF7Delsarte/CodeBridge.lean"
+      sorry_count: 0
+      axioms: []
+      comparator_config: "comparator.json"
+    - declaration: "GF7Delsarte.gf7_55_40_exact_lp_optimum_and_exclusion"
+      file: "GF7Delsarte/Certificates.lean"
+      sorry_count: 0
+      axioms: []
+      comparator_config: "comparator.json"
+    - declaration: "GF7Delsarte.gf7_55_39_exact_lp_optimum_and_sharpness_wall"
+      file: "GF7Delsarte/Certificates.lean"
+      sorry_count: 0
+      axioms: []
+      comparator_config: "comparator.json"
+    - declaration: "GF7Delsarte.gf7_53_39_exact_optimum_shortening_and_49x_scaling"
+      file: "GF7Delsarte/Certificates.lean"
+      sorry_count: 0
+      axioms: []
+      comparator_config: "comparator.json"
+    - declaration: "GF7Delsarte.gf7_companion_exclusions_and_nonvacuity"
+      file: "GF7Delsarte/Certificates.lean"
+      sorry_count: 0
+      axioms: []
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      tool_setup: >-
+        Automated Lean 4.36.0 pure-Init formalisation, exact rational simplex certificate
+        generation, sum-of-squares Krawtchouk moment proof engineering, and kernel/axiom
+        auditing conducted under the direction of the human author.
+  notes: >-
+    Automated tools assisted with rational LP discovery, Lean 4.36.0 module refactoring,
+    sum-of-squares code-bridge proof construction, and pre-submission verification. Ahraz
+    Arifuddin directed the work, audited all theorem statements and boundaries, and assumes
+    sole human authorship and maintenance responsibility.
+
+fidelity:
+  divergences: >-
+    (1) Code representation in pure Init: to avoid Mathlib dependencies and keep Challenge.lean
+    self-contained (223 lines, 12 KiB), a finite q-ary code of length n and minimum distance d
+    is represented by IsCode q n d (C : List (Nat -> Nat)), requiring every word to take values
+    in {0, ..., q - 1} on coordinates 0 <= t < n and every distinct ordered pair of positions
+    in C to have Hamming distance >= d (which automatically precludes duplicate codewords when
+    d >= 1). This is equivalent to a finite subset of {0, ..., q - 1}^n of minimum distance
+    >= d, without using Finset (Fin n -> ZMod q).
+    (2) Arbitrary (linear or nonlinear) q-ary codes: all cardinality bounds in Part II and
+    Part III hold unconditionally for every finite q-ary code (not only GF(7)-linear subspaces).
+    Conversely, the sharpness wall at (55, 7, 39) rules out any classical Delsarte LP proof of
+    |C| <= 7^10 or 7^11 for all dual degrees <= 55; linear-code-specific techniques (such as
+    residual codes, MacWilliams divisibility, or projective-cap arguments) sit outside this LP
+    relaxation and outside Lean.
+    (3) Certificate discovery vs. verification: the cleared-integer primal and dual vectors are
+    hardcoded inside GF7Delsarte/Certificates.lean and checked by the Lean kernel via the
+    proved-sound Nat x Nat Krawtchouk product engine krawtchoukRowZ; the exact rational Bland
+    simplex solver that originally produced them is shipped separately as a stdlib Python
+    script in verification/verify_gf7_delsarte_sharpness.py alongside a zero-shared-code
+    verifier in verification/test_gf7_delsarte_independent.py.
+    (4) comparator.json permitted_axioms workaround: comparator.json sets
+    permitted_axioms: ["propext"] solely to work around PalomarSubmission@e54accd4's
+    unconditional primitiveTargets export to nanoda_bin; scripts/check.sh strictly enforces
+    literal zero axioms ([]) across all 14 exported theorems and every local declaration.
+
+review:
+  status: "self-assessed"
+  notes: >-
+    Verified on Lean v4.36.0 with zero external dependencies via scripts/check.sh (lake build,
+    source hygiene, Challenge/Defs/comparator/formalization.yaml alignment, kernel-level
+    elaborated Expr and transitive dependency parity, literal zero-axiom audit across all 14
+    exported theorems and every local declaration, lake env leanchecker --fresh Solution, and
+    3-mode exact-rational Python verification), together with Palomar's full preflight pipeline.
+    No independent external human peer review has taken place yet.
+
+alignment:
+  namespace: "GF7Delsarte"
+  statements:
+    - source: "Krawtchouk boundary values K_0(x) = 1, K_j(0) = (q-1)^j C(n,j), K_{j+1}^{(0,q)}(0) = 0, and Pascal recurrences."
+      lean: "GF7Delsarte.krawtchouk_zero_and_boundary"
+      module: "GF7Delsarte.Krawtchouk"
+      status: "proved"
+    - source: "Krawtchouk shortening identity (j+1) K_{j+1}^{(n+1,q)}(x) + (n+1-j) K_j^{(n+1,q)}(x) = q(n+1-x) K_j^{(n,q)}(x)."
+      lean: "GF7Delsarte.krawtchouk_shortening_identity"
+      module: "GF7Delsarte.Krawtchouk"
+      status: "proved"
+    - source: "Discrete Fubini identity swapping dual polynomial coefficients and primal Krawtchouk moments."
+      lean: "GF7Delsarte.delsarte_bilinear_fubini"
+      module: "GF7Delsarte.Delsarte"
+      status: "proved"
+    - source: "Delsarte LP weak duality a_0 * sum(B) <= B_0 * f(0) over Int."
+      lean: "GF7Delsarte.delsarte_weak_duality"
+      module: "GF7Delsarte.Delsarte"
+      status: "proved"
+    - source: "Abstract LP impossibility wall: any primal feasible B with sum(B) > B_0 * target refutes every degree-deg dual proof of f(0) <= a_0 * target."
+      lean: "GF7Delsarte.delsarte_lp_impossibility_wall"
+      module: "GF7Delsarte.Delsarte"
+      status: "proved"
+    - source: "One-step dual shortening lift preserving DualFeasible and scaling f(0)/a_0 by q."
+      lean: "GF7Delsarte.delsarte_dual_shortening"
+      module: "GF7Delsarte.Delsarte"
+      status: "proved"
+    - source: "Unconditional Krawtchouk moment non-negativity for every finite q-ary word list via an integer sum-of-squares factorisation."
+      lean: "GF7Delsarte.code_krawtchouk_moment_nonneg"
+      module: "GF7Delsarte.CodeBridge"
+      status: "proved"
+    - source: "Every nonempty finite q-ary code (q >= 1, d >= 1) induces a primal-feasible Delsarte distance distribution with B_0 = |C| and sum(B) = |C|^2."
+      lean: "GF7Delsarte.code_is_primal_feasible"
+      module: "GF7Delsarte.CodeBridge"
+      status: "proved"
+    - source: "Unconditional Delsarte cardinality bound a_0 * |C| <= f(0) for every finite q-ary code C (linear or nonlinear)."
+      lean: "GF7Delsarte.code_delsarte_bound"
+      module: "GF7Delsarte.CodeBridge"
+      status: "proved"
+    - source: "One-coordinate shortening bound D * |C| <= q * N across finite q-ary codes."
+      lean: "GF7Delsarte.code_shortening_bound"
+      module: "GF7Delsarte.CodeBridge"
+      status: "proved"
+    - source: "Exact optimum M_LP(55, 7, 40) = 317755831120 / 1357 < 7^10 and unconditional nonexistence of any 7-ary (55, >= 7^10, >= 40) code."
+      lean: "GF7Delsarte.gf7_55_40_exact_lp_optimum_and_exclusion"
+      module: "GF7Delsarte.Certificates"
+      status: "proved"
+    - source: "Exact optimum M_LP(55, 7, 39) = 889630678664 / 277 > 7^11 > 7^10 and unbreakable degree <= 55 LP wall at (55, 7, 39)."
+      lean: "GF7Delsarte.gf7_55_39_exact_lp_optimum_and_sharpness_wall"
+      module: "GF7Delsarte.Certificates"
+      status: "proved"
+    - source: "Exact optimum M_LP(53, 7, 39) = 18155728136 / 277 < 7^10, unconditional exclusions at (53, 7, 39) and (54, 7, 39), and exact 7x / 49x scaling."
+      lean: "GF7Delsarte.gf7_53_39_exact_optimum_shortening_and_49x_scaling"
+      module: "GF7Delsarte.Certificates"
+      status: "proved"
+    - source: "Unconditional companion exclusions at (56, 7, 41) (< 7^10), (56, 7, 40) (< 7^11), and (57, 7, 41) (< 7^11) plus a concrete 7-word repetition code witness."
+      lean: "GF7Delsarte.gf7_companion_exclusions_and_nonvacuity"
+      module: "GF7Delsarte.Certificates"
+      status: "proved"
+
+acknowledgements: >-
+  Lean 4 (v4.36.0); Philippe Delsarte (An Algebraic Approach to the Association Schemes of
+  Coding Theory, 1973); F. Jessie MacWilliams (Bell System Technical Journal, 1963); and
+  Markus Grassl (codetables.de).
