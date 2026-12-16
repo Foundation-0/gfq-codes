@@ -1,0 +1,6 @@
+name = "platypus"
+defaultTargets = ["Platypus"]
+
+[[lean_lib]]
+name = "Platypus"
+roots = ["Base", "Z", "Ring", "Field", "Golden", "Channel", "Platypus"]
